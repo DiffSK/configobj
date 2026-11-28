@@ -776,6 +776,10 @@ class TestSectionBehavior:
         }
         assert ConfigObj(target.write()).dict() == target.dict()
 
+    # Regression guard only: a two-arg custom __setitem__ still works
+    # for plain scalars. The dict-scalar contract (custom overrides must
+    # accept unrepr=) is pinned by
+    # test_merging_dictionary_scalars_uses_custom_validation below.
     def test_merging_strings_with_a_two_argument_custom_setitem(self):
         class CustomConfigObj(ConfigObj):
             def __setitem__(self, key, value):
