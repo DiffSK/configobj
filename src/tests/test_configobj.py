@@ -701,6 +701,36 @@ class TestSectionBehavior(object):
         c2.merge(c1)
         assert c2.dict() == {'section1': {'option1': 'False', 'subsection': {'more_options': 'False'}}}
 
+    def test_merge_writes_comments_for_new_entries(self):
+        destination = ConfigObj([
+            "[Section1]",
+            "# Keep the destination comment",
+            "existing = old # keep inline",
+        ])
+        source = ConfigObj([
+            "[Section1]",
+            "# Source comment for an existing entry",
+            "existing = new # source inline",
+            "# A new scalar",
+            "added = foo # scalar inline",
+            "# A new subsection",
+            "[[Section2]] # section inline",
+            "option2 = bar",
+        ])
+
+        destination.merge(source)
+
+        assert destination.write() == [
+            "[Section1]",
+            "# Keep the destination comment",
+            "existing = new # keep inline",
+            "# A new scalar",
+            "added = foo # scalar inline",
+            "# A new subsection",
+            "[[Section2]] # section inline",
+            "option2 = bar",
+        ]
+
     def test_walking_with_in_place_updates(self, cfg_contents):
             config = cfg_contents("""
                 [XXXXsection]
