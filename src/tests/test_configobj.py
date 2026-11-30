@@ -1,5 +1,6 @@
 # coding=utf-8
 from __future__ import unicode_literals
+import math
 import os
 import re
 
@@ -597,6 +598,16 @@ class TestUnrepr(object):
         config_with_dict_value = ['k = {"a": 1}']
         cfg = ConfigObj(config_with_dict_value, unrepr=True)
         assert isinstance(cfg['k'], dict)
+
+    def test_non_finite_floats_round_trip(self):
+        cfg = ConfigObj(unrepr=True)
+        cfg['nan_value'] = float('nan')
+        cfg['pos_inf'] = float('inf')
+        cfg['neg_inf'] = float('-inf')
+        loaded = ConfigObj(cfg.write(), unrepr=True)
+        assert math.isnan(loaded['nan_value'])
+        assert loaded['pos_inf'] == float('inf')
+        assert loaded['neg_inf'] == float('-inf')
 
     def test_with_hash(self):
         config_with_a_hash_in_a_list = [

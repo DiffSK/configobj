@@ -198,6 +198,8 @@ def unrepr(s):
     
     # this is supposed to be safe
     import ast
+    if s in ('nan', 'inf', '-inf'):
+        return float(s)
     return ast.literal_eval(s)
 
 
