@@ -1630,6 +1630,13 @@ class ConfigObj(Section):
             # it's not a section marker,
             # so it should be a valid ``key = value`` line
             mat = self._keyword.match(line)
+            embedded_lines = None
+            if mat is None and '\n' in line:
+                # ConfigObj.write() can put a triple-quoted value in one list entry.
+                embedded_lines = line.replace('\r\n', '\n').split('\n')
+                mat = self._keyword.match(embedded_lines[0])
+                if mat is not None and mat.group(3)[:3] not in self._triple_quote:
+                    mat = None
             if mat is None:
                 self._handle_error(
                     'Invalid line ({0!r}) (matched as neither section nor keyword)'.format(line),
@@ -1643,8 +1650,15 @@ class ConfigObj(Section):
                 # check for a multiline value
                 if value[:3] in ['"""', "'''"]:
                     try:
-                        value, comment, cur_index = self._multiline(
-                            value, infile, cur_index, maxline)
+                        if embedded_lines is None:
+                            value, comment, cur_index = self._multiline(
+                                value, infile, cur_index, maxline)
+                        else:
+                            last_line = len(embedded_lines) - 1
+                            value, comment, closing_line = self._multiline(
+                                value, embedded_lines, 0, last_line)
+                            if closing_line != last_line:
+                                raise SyntaxError()
                     except SyntaxError:
                         self._handle_error(
                             'Parse error in multiline value',
