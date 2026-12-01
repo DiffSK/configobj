@@ -1008,6 +1008,23 @@ class TestQuotes(object):
             ConfigObj(testconfig5.splitlines())
         assert len(excinfo.value.errors) == 4
 
+    def test_triple_quote_roundtrip(self):
+        # issue #271
+        for value in (
+            '\'"""hello""" # world',
+            '"""a"""\n\'b\'',
+            "'''hello''' \"world\" # comment",
+            "'''a'''\n\"b\"",
+        ):
+            cfg = ConfigObj()
+            cfg['foo'] = {}
+            cfg['foo']['bar'] = value
+            buf = io.BytesIO()
+            cfg.write(buf)
+            buf.seek(0)
+            reloaded = ConfigObj(buf)
+            assert reloaded['foo']['bar'] == value
+
 
 
 def test_handle_stringify_off():
