@@ -2,6 +2,7 @@
 from __future__ import unicode_literals
 import os
 import re
+import time
 
 from codecs import BOM_UTF8
 from pathlib import Path
@@ -12,7 +13,7 @@ import pytest
 import io
 
 import configobj as co
-from configobj import ConfigObj, flatten_errors, ReloadError, DuplicateError, MissingInterpolationOption, InterpolationLoopError, ConfigObjError
+from configobj import ConfigObj, flatten_errors, ReloadError, DuplicateError, MissingInterpolationOption, InterpolationLoopError, ConfigObjError, ParseError
 from configobj.validate import Validator, VdtValueTooSmallError
 
 
@@ -1309,3 +1310,23 @@ class TestEdgeCasesWhenWritingOut(object):
         c = ConfigObj(cfg, unrepr=True)
         assert repr(c) == "ConfigObj({'thing': {'a': 1}})"
         assert c.write() == ["thing = {'a': 1}"]
+
+
+def test_sectionmarker_no_redos():
+    # issue #281
+    n = 15000
+    for bad_line in (
+        '[a' + ']' * n + 'x',
+        '[' * n,
+        '[ "a' + ' ' * n,
+        '[a]' + ' ' * n + 'x',
+    ):
+        t0 = time.monotonic()
+        with pytest.raises(ParseError):
+            ConfigObj([bad_line], raise_errors=True)
+        elapsed = time.monotonic() - t0
+        assert elapsed < 0.5, f'Section parsing took too long ({elapsed:.3f}s)'
+
+    cfg = ConfigObj(['[a] # see [ref]'])
+    assert list(cfg.sections) == ['a']
+    assert cfg.inline_comments['a'] == '# see [ref]'
