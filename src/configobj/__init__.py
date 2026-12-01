@@ -1081,15 +1081,15 @@ class ConfigObj(Section):
         re.VERBOSE)
 
     _sectionmarker = re.compile(r'''^
-        (\s*)                     # 1: indentation
-        ((?:\[\s*)+)              # 2: section marker open
+        (\s*?)                    # 1: indentation
+        ((?:\[\s*?)+)             # 2: section marker open
         (                         # 3: section name open
-            (?:"\s*\S.*?\s*")|    # at least one non-space with double quotes
-            (?:'\s*\S.*?\s*')|    # at least one non-space with single quotes
-            (?:[^'"\s].*?)        # at least one non-space unquoted
+            (?:"\s*?\S.*?")|      # at least one non-space with double quotes
+            (?:'\s*?\S.*?')|      # at least one non-space with single quotes
+            (?:[^'"\s\[](?:.*?[^\s\]])??) # at least one non-space unquoted
         )                         # section name close
-        ((?:\s*\])+)              # 4: section marker close
-        \s*(\#.*)?                # 5: optional comment
+        ((?:\s*?\])+)             # 4: section marker close
+        \s*?(?:(\#.*)|$)          # 5: optional comment
         $''',
         re.VERBOSE)
 
