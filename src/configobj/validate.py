@@ -1257,10 +1257,12 @@ def is_mixed_list(value, *args):
     Traceback (most recent call last):
     VdtTypeError: the value "0" is of the wrong type.
 
-    >>> vtor.check('mixed_list("yoda")', ('a'))
+    >>> vtor.check('mixed_list("yoda")', ('a',))
     Traceback (most recent call last):
     VdtParamError: passed an incorrect value "KeyError('yoda',)" for parameter "'mixed_list'"
     """
+    if isinstance(value, str):
+        raise VdtTypeError(value)
     try:
         length = len(value)
     except TypeError:
