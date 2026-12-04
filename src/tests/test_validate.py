@@ -2,7 +2,7 @@ import math
 
 from configobj import ConfigObj
 import pytest
-from configobj.validate import VdtValueTooBigError, VdtValueTooSmallError
+from configobj.validate import VdtTypeError, VdtValueTooBigError, VdtValueTooSmallError
 
 
 class TestImporting:
@@ -195,3 +195,20 @@ class TestFloatBounds:
 
     def test_unbounded_float_is_unchanged(self, val):
         assert math.isnan(val.check('float', 'nan'))
+
+
+class TestMixedList:
+    """A bare string is not a list, as for the other list checks."""
+
+    @pytest.mark.parametrize('value', ['12', '1', '123'])
+    def test_string_is_rejected(self, val, value):
+        with pytest.raises(VdtTypeError):
+            val.check("mixed_list('integer', 'integer')", value)
+
+    def test_unquoted_value_without_comma_fails_validation(self, val):
+        config = ConfigObj(['a = 12'], configspec=["a = mixed_list('integer', 'integer')"])
+        assert config.validate(val) is not True
+        assert config['a'] == '12'
+
+    def test_list_still_passes(self, val):
+        assert val.check("mixed_list('integer', 'integer')", ['1', '2']) == [1, 2]
