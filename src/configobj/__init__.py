@@ -785,7 +785,8 @@ class Section(dict):
             raise KeyError('Key "%s" not found.' % oldkey)
         pos = the_list.index(oldkey)
         #
-        val = self[oldkey]
+        # fetch the raw value, so that renaming does not interpolate it
+        val = dict.__getitem__(self, oldkey)
         dict.__delitem__(self, oldkey)
         dict.__setitem__(self, newkey, val)
         the_list.remove(oldkey)

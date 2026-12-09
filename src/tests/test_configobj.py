@@ -855,6 +855,13 @@ class TestSectionBehavior:
                 'CLIENT1section': {'CLIENT1key': 'CLIENT1value'}
             }
 
+    def test_rename_keeps_interpolation_reference(self):
+        cfg = ConfigObj(['a = 1', 'b = %(a)s'])
+        cfg.rename('b', 'c')
+        cfg['a'] = '2'
+        assert cfg['c'] == '2'
+        assert cfg.write() == ['a = 2', 'c = %(a)s']
+
 
 def test_reset_a_configobj():
 
