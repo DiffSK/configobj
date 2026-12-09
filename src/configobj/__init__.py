@@ -777,12 +777,18 @@ class Section(dict):
         
         Also renames comments.
         """
+        if oldkey not in self.scalars and oldkey not in self.sections:
+            raise KeyError('Key "%s" not found.' % oldkey)
+        if newkey != oldkey and newkey in self:
+            # replace the existing member, as ``dict`` assignment would,
+            # instead of keeping both names in ``scalars``/``sections``
+            del self[newkey]
+            if newkey in self.defaults:
+                self.defaults.remove(newkey)
         if oldkey in self.scalars:
             the_list = self.scalars
-        elif oldkey in self.sections:
-            the_list = self.sections
         else:
-            raise KeyError('Key "%s" not found.' % oldkey)
+            the_list = self.sections
         pos = the_list.index(oldkey)
         #
         val = self[oldkey]

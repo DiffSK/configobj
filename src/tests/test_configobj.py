@@ -855,6 +855,20 @@ class TestSectionBehavior:
                 'CLIENT1section': {'CLIENT1key': 'CLIENT1value'}
             }
 
+    def test_rename_onto_existing_key_replaces_it(self):
+        cfg = ConfigObj(['a = 1', 'b = 2', 'c = 3'])
+        cfg.rename('c', 'a')
+        assert cfg.keys() == ['b', 'a']
+        assert cfg.dict() == {'b': '2', 'a': '3'}
+        assert cfg.write() == ['b = 2', 'a = 3']
+
+    def test_rename_scalar_onto_existing_section(self):
+        cfg = ConfigObj(['a = 1', '[s]', 'x = 2'])
+        cfg.rename('a', 's')
+        assert cfg.scalars == ['s']
+        assert cfg.sections == []
+        assert cfg.write() == ['s = 1']
+
 
 def test_reset_a_configobj():
 
