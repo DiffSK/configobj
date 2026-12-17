@@ -2,6 +2,7 @@
 from __future__ import unicode_literals
 import os
 import re
+import time
 
 from codecs import BOM_UTF8
 from pathlib import Path
@@ -12,7 +13,7 @@ import pytest
 import io
 
 import configobj as co
-from configobj import ConfigObj, flatten_errors, ReloadError, DuplicateError, MissingInterpolationOption, InterpolationLoopError, ConfigObjError
+from configobj import ConfigObj, flatten_errors, ReloadError, DuplicateError, MissingInterpolationOption, InterpolationLoopError, ConfigObjError, ParseError
 from configobj.validate import Validator, VdtValueTooSmallError
 
 
@@ -1309,3 +1310,13 @@ class TestEdgeCasesWhenWritingOut(object):
         c = ConfigObj(cfg, unrepr=True)
         assert repr(c) == "ConfigObj({'thing': {'a': 1}})"
         assert c.write() == ["thing = {'a': 1}"]
+
+
+def test_keyword_no_redos():
+    # A line with no '=' and a long whitespace run must fail quickly
+    # instead of backtracking quadratically in _keyword.
+    line = 'a' + ' ' * 65536 + 'x'
+    start = time.monotonic()
+    with pytest.raises(ParseError):
+        ConfigObj([line], raise_errors=True)
+    assert time.monotonic() - start < 0.5
