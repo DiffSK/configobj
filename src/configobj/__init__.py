@@ -1072,7 +1072,7 @@ class ConfigObj(Section):
         (                       # keyword
             (?:".*?")|          # double quotes
             (?:'.*?')|          # single quotes
-            (?:[^'"=].*?)       # no quotes
+            (?:[^'"=](?:[^=\n]*[^\s=])?)       # no quotes
         )
         \s*=\s*                 # divider
         (.*)                    # value (including list values and comments)
