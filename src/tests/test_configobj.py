@@ -613,6 +613,71 @@ class TestUnrepr(object):
             'key4': [1, 2, 3, 'a mixed list#']
         }
 
+    def test_set_and_frozenset(self):
+        cfg = ConfigObj(
+            [
+                'empty_set = set()',
+                'nonempty_set = {1, 2}',
+                'set_from_list = set([1, 2])',
+                'empty_frozenset = frozenset()  # comment',
+                'frozen =   frozenset({1, 2})',
+                'frozen_from_tuple = frozenset((1, 2))',
+                'set_of_frozensets = {frozenset(), frozenset({1})}',
+                "nested = [frozenset(), {'a': set()}, {frozenset({3}): (set(), -1, 1 + 2j)}]",
+            ],
+            unrepr=True,
+        )
+        assert cfg == {
+            'empty_set': set(),
+            'nonempty_set': {1, 2},
+            'set_from_list': {1, 2},
+            'empty_frozenset': frozenset(),
+            'frozen': frozenset({1, 2}),
+            'frozen_from_tuple': frozenset({1, 2}),
+            'set_of_frozensets': {frozenset(), frozenset({1})},
+            'nested': [frozenset(), {'a': set()}, {frozenset({3}): (set(), -1, 1 + 2j)}],
+        }
+        # set() == frozenset() in Python, so check exact types too.
+        assert type(cfg['empty_set']) is set
+        assert type(cfg['empty_frozenset']) is frozenset
+        assert type(cfg['frozen']) is frozenset
+        assert type(cfg['nested'][0]) is frozenset
+        assert type(cfg['nested'][1]['a']) is set
+
+        reread = ConfigObj(cfg.write(), unrepr=True)
+        assert reread == cfg
+        assert type(reread['empty_set']) is set
+        assert type(reread['empty_frozenset']) is frozenset
+        assert type(reread['frozen']) is frozenset
+        assert type(reread['nested'][0]) is frozenset
+        assert type(reread['nested'][1]['a']) is set
+
+    def test_set_and_frozenset_in_multiline_value(self, cfg_contents):
+        config = cfg_contents('''
+        k = """{
+            's': set(),
+            'fs': frozenset({1, 2})}"""
+        ''')
+        cfg = ConfigObj(config, unrepr=True)
+        assert cfg == {'k': {'s': set(), 'fs': frozenset({1, 2})}}
+        assert type(cfg['k']['s']) is set
+        assert type(cfg['k']['fs']) is frozenset
+
+    def test_rejects_non_literals(self):
+        for line in [
+            "k = eval('1')",
+            'k = frozenset(x)',
+            'k = set(a=1)',
+            'k = frozenset({1}, {2})',
+            'k = set(*[1])',
+            'k = set(123)',
+            'k = [frozenset(), 1 + 2]',
+            "k = [frozenset(), {**{'a': 1}}]",
+            'k = [frozenset(), *[1]]',
+        ]:
+            with pytest.raises(co.UnreprError):
+                ConfigObj([line], unrepr=True)
+
 
 class TestValueErrors(object):
     def test_bool(self, empty_cfg):
