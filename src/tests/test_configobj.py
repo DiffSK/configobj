@@ -856,6 +856,52 @@ class TestSectionBehavior:
             }
 
 
+class TestInPlaceUnion:
+    def test_new_scalar_is_written(self):
+        c = ConfigObj(['a = 1'])
+        c |= {'a': '2', 'b': '3'}
+        assert c.scalars == ['a', 'b']
+        assert c.write() == ['a = 2', 'b = 3']
+
+    def test_new_key_in_subsection_is_written(self):
+        c = ConfigObj(['[server]', 'port = 80'])
+        c['server'] |= {'tls': 'on'}
+        assert c.write() == ['[server]', 'port = 80', 'tls = on']
+
+    def test_existing_section_is_replaced_not_merged(self):
+        c = ConfigObj(['[s]', 'x = 1'])
+        c |= {'s': {'y': '2'}}
+        assert c.write() == ['[s]', 'y = 2']
+
+    def test_iterable_of_pairs(self):
+        c = ConfigObj(['a = 1'])
+        c |= [('b', '2')]
+        assert c.write() == ['a = 1', 'b = 2']
+
+    def test_object_with_only_keys_and_getitem(self):
+        class Row:
+            def keys(self):
+                return ['b']
+
+            def __getitem__(self, key):
+                return {'b': '2'}[key]
+
+        c = ConfigObj(['a = 1'])
+        c |= Row()
+        assert c.write() == ['a = 1', 'b = 2']
+
+    def test_union_with_itself_keeps_raw_values(self):
+        c = ConfigObj(['a = 1', 'b = %(a)s'])
+        c |= c
+        assert c.write() == ['a = 1', 'b = %(a)s']
+
+    def test_failing_operand_leaves_config_unchanged(self):
+        c = ConfigObj(['a = 1'])
+        with pytest.raises(co.MissingInterpolationOption):
+            c |= ConfigObj(['b = 1', 'c = %(nope)s'])
+        assert c.write() == ['a = 1']
+
+
 def test_reset_a_configobj():
 
     something = object()
