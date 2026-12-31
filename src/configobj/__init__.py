@@ -195,10 +195,41 @@ _builder = Builder()
 def unrepr(s):
     if not s:
         return s
-    
+
     # this is supposed to be safe
     import ast
-    return ast.literal_eval(s)
+    try:
+        return ast.literal_eval(s)
+    except ValueError:
+        pass
+
+    def _eval(node):
+        if isinstance(node, ast.Tuple):
+            return tuple(_eval(elt) for elt in node.elts)
+        if isinstance(node, ast.List):
+            return [_eval(elt) for elt in node.elts]
+        if isinstance(node, ast.Set):
+            return {_eval(elt) for elt in node.elts}
+        if isinstance(node, ast.Dict):
+            if len(node.keys) != len(node.values):
+                raise ValueError('malformed node or string: %r' % (node,))
+            return dict(zip(map(_eval, node.keys), map(_eval, node.values)))
+        if (
+            isinstance(node, ast.Call)
+            and isinstance(node.func, ast.Name)
+            and node.func.id in ('set', 'frozenset')
+            and not node.keywords
+            and len(node.args) <= 1
+        ):
+            cls = set if node.func.id == 'set' else frozenset
+            return cls() if not node.args else cls(_eval(node.args[0]))
+        return ast.literal_eval(node)
+
+    # ast.literal_eval rejects frozenset(...) (and set() on Python 3.8).
+    tree = ast.parse(s.lstrip(' \t'), mode='eval') if isinstance(s, str) else s
+    if isinstance(tree, ast.Expression):
+        tree = tree.body
+    return _eval(tree)
 
 
 class ConfigObjError(SyntaxError):
