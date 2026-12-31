@@ -2307,6 +2307,8 @@ class ConfigObj(Section):
         
         This method raises a ``ReloadError`` if the ConfigObj doesn't have
         a filename attribute pointing to a file.
+
+        If loading raises an exception, the ConfigObj keeps its current contents.
         """
         if not isinstance(self.filename, str):
             raise ReloadError()
@@ -2321,9 +2323,19 @@ class ConfigObj(Section):
         configspec = self._original_configspec
         current_options['configspec'] = configspec
             
-        self.clear()
-        self._initialise(current_options)
-        self._load(filename, configspec)
+        # plain dict access, so that a failure can be undone exactly
+        members = dict(dict.items(self))
+        attributes = self.__dict__.copy()
+        try:
+            self.clear()
+            self._initialise(current_options)
+            self._load(filename, configspec)
+        except BaseException:
+            dict.clear(self)
+            dict.update(self, members)
+            self.__dict__.clear()
+            self.__dict__.update(attributes)
+            raise
         
 
 

@@ -735,6 +735,9 @@ the filesystem if you passed it in as a filename).
 If the ConfigObj does not have a filename attribute pointing to a file, then a ``ReloadError`` 
 will be raised.
 
+If loading raises an exception, for example because of a syntax error, the ConfigObj keeps the
+contents it had before.
+
 
 reset
 ~~~~~
@@ -1584,7 +1587,8 @@ If ConfigObj encounters an error while parsing a config file:
 
 If ``raise_errors`` is False and multiple errors are found a ``ConfigObjError``
 is raised. The error raised has a ``config`` attribute, which is the parts of
-the ConfigObj that parsed successfully. It also has an attribute ``errors``,
+the ConfigObj that parsed successfully (after a failed ``reload``, it is the
+ConfigObj with its previous contents). It also has an attribute ``errors``,
 which is a list of *all* the errors raised. Each entry in the list is an
 instance of the appropriate error type. Each one has the following attributes
 (useful for delivering a sensible error message to your user) :
