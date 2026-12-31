@@ -979,6 +979,50 @@ class TestReloading:
         assert cfg == backup
         assert cfg.validate(Validator())
 
+    @pytest.mark.parametrize('content, options, error', [
+        pytest.param(b'a = 2\nz = 9\nb\n[s]\nx = 1\n', {}, co.ParseError, id='syntax error'),
+        pytest.param(b'a = 2\nb\n[s]\nx = 1\n', {'raise_errors': True}, co.ParseError, id='raise_errors'),
+        pytest.param(b'a = 2\n[s\nx = 1\n', {}, ConfigObjError, id='section marker'),
+        pytest.param(b'a = \xff\n', {'encoding': 'utf-8'}, UnicodeDecodeError, id='encoding'),
+        pytest.param(None, {'file_error': True}, IOError, id='missing file'),
+    ])
+    def test_failed_reload_keeps_the_config(self, tmp_path, content, options, error):
+        lines = ['# note', 'a = 1', 'b = 2', 'i = %(a)s', '[s]', 'x = 1']
+        path = tmp_path / 'test.ini'
+        path.write_text('\n'.join(lines) + '\n')
+        c = ConfigObj(str(path), **options)
+        c['b'] = '3'
+        if content is None:
+            path.unlink()
+        else:
+            path.write_bytes(content)
+        with pytest.raises(error):
+            c.reload()
+        assert c.filename == str(path)
+        assert 'z' not in c
+        assert c.dict() == {'a': '1', 'b': '3', 'i': '1', 's': {'x': '1'}}
+        c.write()
+        lines[2] = 'b = 3'
+        assert path.read_text().splitlines() == lines
+
+        path.write_text('a = 4\n')
+        c.reload()
+        assert c.dict() == {'a': '4'}
+
+    def test_failed_reload_with_a_broken_configspec(self, tmp_path):
+        path = tmp_path / 'test.ini'
+        spec = tmp_path / 'spec.ini'
+        path.write_text('a = 1\n')
+        spec.write_text('a = integer\nd = integer(default=5)\n')
+        c = ConfigObj(str(path), configspec=str(spec))
+        assert c.validate(Validator())
+        spec.write_text('a\n')
+        with pytest.raises(co.ConfigspecError):
+            c.reload()
+        assert c.dict() == {'a': 1, 'd': 5}
+        assert c.defaults == ['d']
+        assert c.configspec['a'] == 'integer'
+
 
 class TestDuplicates:
     def test_duplicate_section(self):

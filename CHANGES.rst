@@ -11,6 +11,8 @@ Unreleased
 * reject ``NaN`` against a declared ``float`` bound; every comparison against
   ``NaN`` is False, so it previously satisfied neither the ``min`` nor the
   ``max`` check and was accepted as valid
+* a failed ``reload()`` keeps the current contents instead of leaving a partly
+  loaded or empty config, which a later ``write()`` saved over the file
 
 Release 5.0.9
 """""""""""""
