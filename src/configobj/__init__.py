@@ -611,6 +611,17 @@ class Section(dict):
             self[entry] = indict[entry]
 
 
+    def __ior__(self, other):
+        """
+        A version of ``|=`` that uses our ``update``, so that new keys are
+        tracked in ``scalars`` / ``sections`` and written out.
+        """
+        if other is not self:
+            # dict() rejects a malformed operand before anything is changed
+            self.update(dict(other))
+        return self
+
+
     def pop(self, key, default=MISSING):
         """
         'D.pop(k[,d]) -> v, remove specified key and return the corresponding value.

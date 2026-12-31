@@ -11,6 +11,9 @@ Unreleased
 * reject ``NaN`` against a declared ``float`` bound; every comparison against
   ``NaN`` is False, so it previously satisfied neither the ``min`` nor the
   ``max`` check and was accepted as valid
+* ``|=`` on a ``ConfigObj`` or ``Section`` now goes through ``update()``, so new
+  keys and sections are tracked and written out instead of being dropped by
+  ``write()``
 
 Release 5.0.9
 """""""""""""
