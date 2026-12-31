@@ -2269,7 +2269,9 @@ class ConfigObj(Section):
             elif check == True:
                 ret_false = False
             else:
+                # a mix of passes and fails
                 ret_true = False
+                ret_false = False
         
         section.extra_values = unvalidated
         if preserve_errors and not section._created:
