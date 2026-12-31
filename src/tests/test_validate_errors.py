@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from configobj import ConfigObj, get_extra_values, ParseError, NestingError
+from configobj import ConfigObj, get_extra_values, flatten_errors, ParseError, NestingError
 from configobj.validate import Validator, VdtUnknownCheckError
 
 @pytest.fixture()
@@ -42,6 +42,22 @@ def test_validate_preserve_errors(conf):
     assert not section['value']
     assert not section['sub-section']['value']
     assert not section['missing-subsection']
+
+
+def test_validate_partly_failing_only_subsection(val):
+    conf = ConfigObj(
+        ['[server]', 'host = localhost'],
+        configspec=['[server]', 'host = string', 'port = integer'],
+    )
+    result = conf.validate(val)
+    assert result == {'server': {'host': True, 'port': False}}
+    assert flatten_errors(conf, result) == [(['server'], 'port', False)]
+
+    conf = ConfigObj(
+        ['[a]', '[[b]]', 'x = 1'],
+        configspec=['[a]', '[[b]]', 'x = integer', 'y = integer'],
+    )
+    assert conf.validate(val) == {'a': {'b': {'x': True, 'y': False}}}
 
 
 def test_validate_extra_values(conf):
